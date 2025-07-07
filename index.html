@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LCS CODEBREAKER // Retro CRT Cipher Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=VT323&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="crt-body min-h-screen antialiased selection:bg-[#ffb000] selection:text-[#090b08]">
+  <!-- Subtle CRT Scanlines & Vignette -->
+  <div class="crt-scanlines pointer-events-none fixed inset-0 z-50" aria-hidden="true"></div>
+  <div class="crt-vignette pointer-events-none fixed inset-0 z-40" aria-hidden="true"></div>
+
+  <div class="relative z-10 mx-auto flex min-h-screen max-w-7xl flex-col gap-3 px-3 py-3 sm:px-5 sm:py-4">
+    <!-- Top Terminal Header -->
+    <header class="crt-panel flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+      <div class="flex items-center gap-3">
+        <!-- Unique SVG Brand Logo: Amber Phosphor Matrix Lock -->
+        <svg
+          class="h-10 w-10 shrink-0 drop-shadow-[0_0_8px_rgba(255,176,0,0.6)]"
+          viewBox="0 0 48 48"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-label="LCS Codebreaker Logo"
+        >
+          <rect x="2" y="2" width="44" height="44" rx="4" stroke="#ffb000" stroke-width="2" fill="#090b08" />
+          <path d="M10 10H38V38H10V10Z" stroke="#3d3210" stroke-width="1.5" />
+          <line x1="19.3" y1="10" x2="19.3" y2="38" stroke="#3d3210" stroke-width="1" />
+          <line x1="28.6" y1="10" x2="28.6" y2="38" stroke="#3d3210" stroke-width="1" />
+          <line x1="10" y1="19.3" x2="38" y2="19.3" stroke="#3d3210" stroke-width="1" />
+          <line x1="10" y1="28.6" x2="38" y2="28.6" stroke="#3d3210" stroke-width="1" />
+          <!-- Diagonal Backtrack Arrow -->
+          <path
+            d="M34 34L14 14M14 14H22M14 14V22"
+            stroke="#ffb000"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <circle cx="24" cy="24" r="2.5" fill="#4ade80" />
+          <circle cx="34" cy="34" r="2.5" fill="#ffb000" />
+        </svg>
+
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-2xl leading-none tracking-wider text-[#ffb000] phosphor-text sm:text-3xl">
+              LCS CODEBREAKER
+            </h1>
+            <span class="rounded border border-[#3d3210] bg-[#161a11] px-1.5 py-0.5 text-[10px] font-semibold tracking-widest text-[#4ade80]">
+              SYS.DP.2D
+            </span>
+          </div>
+          <p class="text-[11px] tracking-wide text-[#a37d2c] sm:text-xs">
+            INTERCEPTED SIGNAL ALIGNMENT // LONGEST COMMON SUBSEQUENCE TERMINAL
+          </p>
+        </div>
+      </div>
+
+      <!-- Difficulty, Speed & Audio Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center rounded border border-[#3d3210] bg-[#0b0e09] p-0.5" role="group" aria-label="Difficulty">
+          <button type="button" data-diff="rookie" class="diff-btn active-diff px-2.5 py-1 text-xs font-medium transition">
+            ROOKIE
+          </button>
+          <button type="button" data-diff="agent" class="diff-btn px-2.5 py-1 text-xs font-medium transition">
+            AGENT
+          </button>
+          <button type="button" data-diff="master" class="diff-btn px-2.5 py-1 text-xs font-medium transition">
+            MASTER
+          </button>
+        </div>
+
+        <button
+          id="btn-new"
+          type="button"
+          class="crt-btn crt-btn-primary px-3 py-1.5 text-xs font-semibold tracking-wider"
+          title="New Intercept (N)"
+        >
+          [N] NEW SIGNAL
+        </button>
+
+        <button
+          id="btn-mute"
+          type="button"
+          class="crt-btn px-2.5 py-1.5 text-xs font-medium"
+          title="Toggle Sound (M)"
+          aria-pressed="false"
+        >
+          🔊 SFX: ON
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Algorithm Telemetry HUD -->
+    <section class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Algorithm Telemetry HUD">
+      <div class="crt-panel px-3 py-2">
+        <div class="text-[10px] uppercase tracking-widest text-[#8f6c22]">MATCHED / OPTIMAL</div>
+        <div id="hud-lcs" class="font-display text-2xl leading-tight text-[#ffb000]">0 / 0</div>
+      </div>
+      <div class="crt-panel px-3 py-2">
+        <div class="text-[10px] uppercase tracking-widest text-[#8f6c22]">DP PROGRESS</div>
+        <div id="hud-steps" class="font-display text-2xl leading-tight text-[#ffb000]">0 / 0</div>
+      </div>
+      <div class="crt-panel px-3 py-2">
+        <div class="text-[10px] uppercase tracking-widest text-[#8f6c22]">ACTIVE CELL</div>
+        <div id="hud-cell" class="font-display text-2xl leading-tight text-[#ffd166]">(-, -)</div>
+      </div>
+      <div class="crt-panel px-3 py-2">
+        <div class="text-[10px] uppercase tracking-widest text-[#8f6c22]">RECURRENCE</div>
+        <div id="hud-rule" class="truncate pt-1 text-xs font-semibold text-[#4ade80]">READY</div>
+      </div>
+      <div class="crt-panel px-3 py-2">
+        <div class="text-[10px] uppercase tracking-widest text-[#8f6c22]">COMPLEXITY</div>
+        <div id="hud-complexity" class="pt-1 text-xs font-semibold text-[#d49b27]">O(m·n) TIME/SPACE</div>
+      </div>
+      <div class="crt-panel px-3 py-2">
+        <div class="text-[10px] uppercase tracking-widest text-[#8f6c22]">SCORE // STREAK</div>
+        <div id="hud-score" class="font-display text-2xl leading-tight text-[#4ade80]">0000 // x0</div>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Left Interactive Cipher + Right 2D DP Matrix -->
+    <main class="grid flex-1 grid-cols-1 gap-3 lg:grid-cols-12">
+      <!-- Left Column: Transmission Strings, Manual Cracking & Controls -->
+      <section class="flex flex-col gap-3 lg:col-span-5">
+        <!-- Intercepted Transmissions -->
+        <div class="crt-panel flex flex-col gap-3 p-4">
+          <div class="flex items-center justify-between border-b border-[#3d3210] pb-2">
+            <h2 class="font-display text-xl tracking-wider text-[#ffb000]">INTERCEPTED TRANSMISSIONS</h2>
+            <span id="status-badge" class="rounded border border-[#3d3210] bg-[#141910] px-2 py-0.5 text-[11px] font-semibold text-[#ffb000]">
+              AWAITING INPUT
+            </span>
+          </div>
+
+          <!-- String A -->
+          <div>
+            <div class="mb-1.5 flex items-center justify-between text-xs">
+              <span class="font-semibold tracking-wider text-[#a37d2c]">SIGNAL_A (ROWS)</span>
+              <span id="len-a" class="text-[#785c1e]">LEN: 0</span>
+            </div>
+            <div id="stream-a" class="flex flex-wrap gap-1.5" role="group" aria-label="Signal A characters"></div>
+          </div>
+
+          <!-- String B -->
+          <div>
+            <div class="mb-1.5 flex items-center justify-between text-xs">
+              <span class="font-semibold tracking-wider text-[#a37d2c]">SIGNAL_B (COLS)</span>
+              <span id="len-b" class="text-[#785c1e]">LEN: 0</span>
+            </div>
+            <div id="stream-b" class="flex flex-wrap gap-1.5" role="group" aria-label="Signal B characters"></div>
+          </div>
+
+          <!-- Decoded Subsequence Output -->
+          <div class="rounded border border-[#3d3210] bg-[#070906] p-3">
+            <div class="mb-1 flex items-center justify-between text-[11px] tracking-wider text-[#8f6c22]">
+              <span>DECODED SUBSEQUENCE</span>
+              <span id="decoded-mode-label" class="text-[#4ade80]">MANUAL TRACE</span>
+            </div>
+            <div id="decoded-output" class="font-display min-h-[2.25rem] text-2xl tracking-[0.25em] text-[#4ade80] phosphor-green">
+              _
+            </div>
+          </div>
+
+          <!-- Manual Action Controls -->
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btn-undo" type="button" class="crt-btn py-1.5 text-xs font-medium" title="Undo Last Match (Z)">
+              [Z] UNDO
+            </button>
+            <button id="btn-hint" type="button" class="crt-btn py-1.5 text-xs font-medium" title="Highlight Next Optimal Match (H)">
+              [H] HINT
+            </button>
+            <button id="btn-reset" type="button" class="crt-btn py-1.5 text-xs font-medium" title="Reset Current Puzzle (R)">
+              [R] RESET
+            </button>
+          </div>
+        </div>
+
+        <!-- DP Matrix Solver Controls & Alignment View -->
+        <div class="crt-panel flex flex-col gap-3 p-4">
+          <div class="flex items-center justify-between border-b border-[#3d3210] pb-2">
+            <h2 class="font-display text-xl tracking-wider text-[#ffb000]">DP ENGINE & ALIGNMENT</h2>
+            <div class="flex items-center gap-1.5 text-[11px] text-[#a37d2c]">
+              <span>SPEED:</span>
+              <select
+                id="select-speed"
+                aria-label="Animation Speed"
+                class="rounded border border-[#3d3210] bg-[#090b08] px-1.5 py-0.5 text-xs text-[#ffb000] focus:border-[#ffb000] focus:outline-none"
+              >
+                <option value="240">1x</option>
+                <option value="110" selected>2x</option>
+                <option value="40">4x</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-step" type="button" class="crt-btn py-2 text-xs font-semibold tracking-wider" title="Step DP / Backtrack (S)">
+              [S] STEP DP
+            </button>
+            <button id="btn-autosolve" type="button" class="crt-btn crt-btn-primary py-2 text-xs font-semibold tracking-wider" title="Auto-Solve DP & Backtrack (Space / A)">
+              [SPACE] AUTO-SOLVE
+            </button>
+          </div>
+
+          <!-- Optimal Alignment Readout -->
+          <div class="rounded border border-[#3d3210] bg-[#070906] p-2.5 font-mono text-xs">
+            <div class="mb-1 text-[10px] uppercase tracking-widest text-[#8f6c22]">OPTIMAL ALIGNMENT RECONSTRUCTION</div>
+            <pre id="alignment-view" class="overflow-x-auto leading-relaxed text-[#ffb000]">Press STEP or AUTO-SOLVE to trace DP backtrack...</pre>
+          </div>
+
+          <!-- Custom Signal Input -->
+          <form id="custom-form" class="flex flex-col gap-2 border-t border-[#3d3210] pt-2.5">
+            <div class="text-[10px] uppercase tracking-widest text-[#8f6c22]">CUSTOM INTERCEPT INJECTION (MAX 12 CHARS)</div>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-5">
+              <input
+                id="input-a"
+                type="text"
+                maxlength="12"
+                placeholder="SIGNAL A"
+                aria-label="Custom Signal A"
+                class="sm:col-span-2 rounded border border-[#3d3210] bg-[#070906] px-2.5 py-1.5 text-xs uppercase tracking-widest text-[#ffb000] placeholder-[#594718] focus:border-[#ffb000] focus:outline-none"
+              />
+              <input
+                id="input-b"
+                type="text"
+                maxlength="12"
+                placeholder="SIGNAL B"
+                aria-label="Custom Signal B"
+                class="sm:col-span-2 rounded border border-[#3d3210] bg-[#070906] px-2.5 py-1.5 text-xs uppercase tracking-widest text-[#ffb000] placeholder-[#594718] focus:border-[#ffb000] focus:outline-none"
+              />
+              <button type="submit" class="crt-btn py-1.5 text-xs font-semibold">LOAD</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- How-To-Play & Legend -->
+        <details class="crt-panel p-3.5 text-xs text-[#b88f38]" open>
+          <summary class="cursor-pointer font-display text-lg tracking-wider text-[#ffb000] select-none">
+            HOW TO PLAY & DP LEGEND
+          </summary>
+          <ul class="mt-2 space-y-1.5 leading-relaxed">
+            <li>
+              <strong class="text-[#ffb000]">1. Crack Manually:</strong> Click a character in <code class="text-[#ffd166]">SIGNAL_A</code>, then its matching character in <code class="text-[#ffd166]">SIGNAL_B</code>. Selections must move strictly left-to-right (preserving subsequence order).
+            </li>
+            <li>
+              <strong class="text-[#ffb000]">2. Watch the DP Matrix:</strong> Use <kbd class="crt-kbd">S</kbd> to step cell-by-cell or <kbd class="crt-kbd">Space</kbd> to auto-solve <code class="text-[#ffd166]">dp[i][j]</code> and trace the <span class="text-[#4ade80]">↖ diagonal backtrack</span>.
+            </li>
+            <li class="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
+              <span class="inline-flex items-center gap-1"><span class="inline-block h-2.5 w-2.5 rounded-xs bg-[#4ade80]"></span> ↖ Match (+1)</span>
+              <span class="inline-flex items-center gap-1"><span class="inline-block h-2.5 w-2.5 rounded-xs bg-[#ffb000]"></span> ↑/← Max Carry</span>
+              <span class="inline-flex items-center gap-1"><span class="inline-block h-2.5 w-2.5 rounded-xs border border-[#ffd166] bg-[#3d3210]"></span> Backtrack Path</span>
+            </li>
+          </ul>
+        </details>
+      </section>
+
+      <!-- Right Column: Interactive 2D DP Matrix Canvas -->
+      <section class="crt-panel flex flex-col gap-2.5 p-4 lg:col-span-7">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#3d3210] pb-2">
+          <div>
+            <h2 class="font-display text-xl tracking-wider text-[#ffb000]">2D DYNAMIC PROGRAMMING MATRIX</h2>
+            <p id="terminal-log" class="text-xs text-[#a37d2c]">
+              Click any computed cell to inspect recurrence • Hover to cross-reference characters.
+            </p>
+          </div>
+          <div class="text-right text-[11px] text-[#8f6c22]">
+            <span>CELL INSPECTOR: </span>
+            <span id="inspector-detail" class="font-semibold text-[#ffd166]">HOVER MATRIX</span>
+          </div>
+        </div>
+
+        <div id="canvas-wrapper" class="relative flex min-h-[360px] flex-1 items-center justify-center overflow-hidden rounded border border-[#3d3210] bg-[#070906] p-2">
+          <canvas
+            id="dp-canvas"
+            class="block max-w-full cursor-crosshair"
+            aria-label="2D Longest Common Subsequence Dynamic Programming Matrix"
+          ></canvas>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
